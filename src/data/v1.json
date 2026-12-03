@@ -2,7 +2,13 @@
   "versao": "V1",
   "titulo": "Currículo V1 — Deliberação nº 36/2007",
   "vagasDeEletiva": 6,
-  "periodosDeEletiva": [6, 7, 8, 9, 10],
+  "periodosDeEletiva": [
+    { "periodo": 6, "vagas": 1 },
+    { "periodo": 7, "vagas": 1 },
+    { "periodo": 8, "vagas": 1 },
+    { "periodo": 9, "vagas": 2 },
+    { "periodo": 10, "vagas": 1 }
+  ],
   "obrigatorias": [
     { "id": "IPRJ01-07575", "nome": "Cálculo Diferencial e Integral I", "creditos": 5, "cargaHoraria": 90, "periodo": 1 },
     { "id": "IPRJ01-10758", "nome": "Introdução à Geometria Analítica", "creditos": 3, "cargaHoraria": 45, "periodo": 1 },

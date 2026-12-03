@@ -9,7 +9,7 @@ const mini: Curriculo = {
   versao: 'V1',
   titulo: 'Mini',
   vagasDeEletiva: 3,
-  periodosDeEletiva: [6],
+  periodosDeEletiva: [{ periodo: 6, vagas: 3 }],
   obrigatorias: [
     { id: 'a', nome: 'A', creditos: 4, cargaHoraria: 60, periodo: 1 },
     { id: 'b', nome: 'B', creditos: 2, cargaHoraria: 30, periodo: 2 },

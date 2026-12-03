@@ -16,8 +16,8 @@ export interface Curriculo {
   versao: 'V1' | 'V2'
   titulo: string
   vagasDeEletiva: number
-  /** Períodos que hospedam vagas de eletiva, com sua capacidade implícita */
-  periodosDeEletiva: number[]
+  /** Períodos que hospedam Vagas de Eletiva, com a capacidade de cada um */
+  periodosDeEletiva: { periodo: number; vagas: number }[]
   obrigatorias: Disciplina[]
   eletivas: Disciplina[]
 }

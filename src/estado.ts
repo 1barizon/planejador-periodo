@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
+import { limparPlano, preencherPlano, type Plano } from './domain/plan'
+import type { Curriculo } from './domain/curriculum'
 
 export interface SessaoCurriculo {
   /** ids das Disciplinas Cursadas */
@@ -49,7 +51,23 @@ export function useEstado() {
       const cursadas = sessao.cursadas.includes(id)
         ? sessao.cursadas.filter((c) => c !== id)
         : [...sessao.cursadas, id]
-      return { ...atual, [versao]: { ...sessao, cursadas } }
+      return { ...atual, [versao]: { ...sessao, cursadas, plano: limparPlano(sessao.plano, cursadas) } }
+    })
+  }, [])
+
+  const preencher = useCallback((versao: 'v1' | 'v2', curriculo: Curriculo) => {
+    setEstado((atual) => {
+      const sessao = atual[versao]
+      const plano: Plano = preencherPlano(curriculo, sessao.cursadas)
+      return { ...atual, [versao]: { ...sessao, plano } }
+    })
+  }, [])
+
+  const reatribuir = useCallback((versao: 'v1' | 'v2', id: string, periodo: number) => {
+    setEstado((atual) => {
+      const sessao = atual[versao]
+      const plano: Plano = { ...sessao.plano, [id]: periodo }
+      return { ...atual, [versao]: { ...sessao, plano } }
     })
   }, [])
 
@@ -57,5 +75,5 @@ export function useEstado() {
     setEstado({ v1: vazio(), v2: vazio() })
   }, [])
 
-  return { estado, alternarCursada, zerar, setEstado }
+  return { estado, alternarCursada, preencher, reatribuir, zerar, setEstado }
 }

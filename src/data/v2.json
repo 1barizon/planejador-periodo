@@ -2,7 +2,11 @@
   "versao": "V2",
   "titulo": "Currículo V2",
   "vagasDeEletiva": 5,
-  "periodosDeEletiva": [8, 9, 10],
+  "periodosDeEletiva": [
+    { "periodo": 8, "vagas": 1 },
+    { "periodo": 9, "vagas": 2 },
+    { "periodo": 10, "vagas": 2 }
+  ],
   "obrigatorias": [
     { "id": "introducao-calculo", "nome": "Introdução ao Cálculo", "creditos": 4, "cargaHoraria": 60, "periodo": 1 },
     { "id": "geometria-analitica", "nome": "Geometria Analítica", "creditos": 3, "cargaHoraria": 45, "periodo": 1 },
