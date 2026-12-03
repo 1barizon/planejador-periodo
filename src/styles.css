@@ -82,7 +82,89 @@ body {
 .disciplina {
   padding: 0.45rem 0.6rem;
   border-bottom: 1px solid var(--borda);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.12s ease;
 }
+
+.disciplina:hover {
+  background: var(--cinza-fundo);
+}
+
+.disciplina.cursada {
+  background: var(--verde-fundo);
+}
+
+.disciplina.planejada {
+  background: var(--ambar-fundo);
+}
+
+.disciplina.exclusiva .nome::after {
+  content: 'V2';
+  margin-left: 0.35rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--roxo-exclusiva);
+  background: var(--roxo-fundo);
+  border-radius: 0.3rem;
+  padding: 0.05rem 0.3rem;
+  vertical-align: middle;
+}
+
+.progresso {
+  border: 1px solid var(--borda);
+  border-radius: 0.6rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  background: var(--cinza-fundo);
+}
+
+.progresso .linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.progresso strong {
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.barra {
+  height: 0.45rem;
+  border-radius: 0.3rem;
+  background: var(--borda);
+  margin-top: 0.5rem;
+  overflow: hidden;
+}
+
+.barra > div {
+  height: 100%;
+  background: linear-gradient(90deg, var(--iprj-azul), var(--iprj-azul-claro));
+  transition: width 0.2s ease;
+}
+
+.eletiva-chip {
+  display: inline-block;
+  margin: 0.15rem 0.2rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--borda);
+  border-radius: 1rem;
+  font-size: 0.78rem;
+  cursor: pointer;
+  user-select: none;
+  background: var(--fundo);
+}
+
+.eletiva-chip.cursada {
+  background: var(--verde-fundo);
+  border-color: var(--verde-cursada);
+  color: var(--verde-cursada);
+  font-weight: 600;
+}
+
 
 .disciplina:last-child {
   border-bottom: none;
