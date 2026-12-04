@@ -36,14 +36,19 @@ describe('calcularProgresso', () => {
     const cheio = calcularProgresso(mini, ['a', 'b', 'c', 'e1', 'e2'])
     expect(cheio.fracaoObrigatorias).toBe(1)
     expect(cheio.eletivasCumpridas).toBe(2)
+    expect(cheio.obrigatoriasCursadas).toBe(3)
     const aposDesmarcar = calcularProgresso(mini, ['a', 'b', 'e1'])
     expect(aposDesmarcar.creditosCursados).toBe(6)
     expect(aposDesmarcar.eletivasCumpridas).toBe(1)
+    expect(aposDesmarcar.obrigatoriasCursadas).toBe(2)
+    expect(aposDesmarcar.obrigatoriasTotais).toBe(3)
   })
 
   it('ignora ids desconhecidos sem quebrar o cálculo', () => {
     const p = calcularProgresso(mini, ['a', 'fantasma'])
     expect(p.creditosCursados).toBe(4)
+    expect(p.obrigatoriasCursadas).toBe(1)
+    expect(p.obrigatoriasTotais).toBe(3)
   })
 
   it('Fazendo aparece em métricas separadas e não soma no cumprido', () => {
@@ -63,19 +68,21 @@ describe('calcularProgresso', () => {
     expect(p.fracaoObrigatorias).toBeCloseTo(2 / 9)
   })
 
-  it('no currículo V1 real, os totais obrigatórios são 185 créditos e 3330 horas', () => {
+  it('no currículo V1 real, os totais obrigatórios são 185 créditos, 3330 horas e 47 Disciplinas', () => {
     // Soma conferida à mão, período a período, do quadro de correspondências.
     const v1 = v1Json as unknown as Curriculo
     const p = calcularProgresso(v1, [])
     expect(p.creditosTotais).toBe(185)
     expect(p.cargaHorariaTotal).toBe(3330)
+    expect(p.obrigatoriasTotais).toBe(47)
   })
 
-  it('no currículo V2 real, os totais obrigatórios são 214 créditos e 3210 horas', () => {
+  it('no currículo V2 real, os totais obrigatórios são 214 créditos, 3210 horas e 55 Disciplinas', () => {
     // Alvos das Equivalências (165 créditos) + exclusivas da V2 (49 créditos), conferidos à mão.
     const v2 = v2Json as unknown as Curriculo
     const p = calcularProgresso(v2, [])
     expect(p.creditosTotais).toBe(214)
     expect(p.cargaHorariaTotal).toBe(3210)
+    expect(p.obrigatoriasTotais).toBe(55)
   })
 })
