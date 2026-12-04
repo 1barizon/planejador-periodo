@@ -41,7 +41,7 @@ export function validarEstado(bruto: unknown): EstadoApp | null {
   if ('v1' in dados && !ehSessao(dados.v1)) return null
   if ('v2' in dados && !ehSessao(dados.v2)) return null
   return {
-    v1: ehSessao(dados.v1) ? { ...dados.v1, fazendo: dados.v1.fazendo } : sessaoVazia(),
-    v2: ehSessao(dados.v2) ? { ...dados.v2, fazendo: dados.v2.fazendo } : sessaoVazia(),
+    v1: ehSessao(dados.v1) ? { ...dados.v1, fazendo: dados.v1.fazendo ?? [] } : sessaoVazia(),
+    v2: ehSessao(dados.v2) ? { ...dados.v2, fazendo: dados.v2.fazendo ?? [] } : sessaoVazia(),
   }
 }
