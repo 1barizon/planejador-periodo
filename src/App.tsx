@@ -1,18 +1,21 @@
+import { useState } from 'react'
 import { Curriculo, Disciplina } from './domain/curriculum'
 import { calcularProgresso } from './domain/progress'
 import v1Data from './data/v1.json'
+import v2Data from './data/v2.json'
 import { useEstado, type EstadoApp } from './estado'
 
 const v1 = v1Data as unknown as Curriculo
+const v2 = v2Data as unknown as Curriculo
 
 const TOTAL_PERIODOS = 10
 
+type Versao = 'v1' | 'v2'
 type Sessao = EstadoApp['v1']
 
 interface PropsDisciplina {
   disciplina: Disciplina
   cursada: boolean
-  /** período planejado, quando presente no Plano */
   periodoPlanejado?: number
   aoAlternar: () => void
   aoReatribuir?: (periodo: number) => void
@@ -35,7 +38,7 @@ function CartaoDisciplina({ disciplina, cursada, periodoPlanejado, aoAlternar, a
         <label className="seletor-plano">
           Planejar no
           <select value={periodoPlanejado} onChange={(e) => aoReatribuir(Number(e.target.value))} onClick={(e) => e.stopPropagation()}>
-            {Array.from({ length: 10 }, (_, i) => i + 1).map((p) => (
+            {Array.from({ length: TOTAL_PERIODOS }, (_, i) => i + 1).map((p) => (
               <option key={p} value={p}>
                 {p}º
               </option>
@@ -47,8 +50,8 @@ function CartaoDisciplina({ disciplina, cursada, periodoPlanejado, aoAlternar, a
   )
 }
 
-function PainelProgresso({ sessao, aoPreencher, aoZerar }: { sessao: Sessao; aoPreencher: () => void; aoZerar: () => void }) {
-  const p = calcularProgresso(v1, sessao.cursadas)
+function PainelProgresso({ curriculo, sessao, aoPreencher, aoZerar }: { curriculo: Curriculo; sessao: Sessao; aoPreencher: () => void; aoZerar: () => void }) {
+  const p = calcularProgresso(curriculo, sessao.cursadas)
   return (
     <section className="progresso" aria-label="Progresso">
       <div className="linha">
@@ -62,7 +65,7 @@ function PainelProgresso({ sessao, aoPreencher, aoZerar }: { sessao: Sessao; aoP
           Cumpridas: <strong>{Math.round(p.percentualObrigatorias * 100)}%</strong>
         </span>
         <span>
-          Eletivas: <strong>{p.eletivasCumpridas}/{v1.vagasDeEletiva}</strong>
+          Eletivas: <strong>{p.eletivasCumpridas}/{curriculo.vagasDeEletiva}</strong>
         </span>
       </div>
       <div className="barra">
@@ -80,14 +83,28 @@ function PainelProgresso({ sessao, aoPreencher, aoZerar }: { sessao: Sessao; aoP
   )
 }
 
-function PlanejarV1({ sessao, aoAlternar, aoPreencher, aoReatribuir, aoZerar }: { sessao: Sessao; aoAlternar: (id: string) => void; aoPreencher: () => void; aoReatribuir: (id: string, periodo: number) => void; aoZerar: () => void }) {
+function Planejador({
+  curriculo,
+  sessao,
+  aoAlternar,
+  aoPreencher,
+  aoReatribuir,
+  aoZerar,
+}: {
+  curriculo: Curriculo
+  sessao: Sessao
+  aoAlternar: (id: string) => void
+  aoPreencher: () => void
+  aoReatribuir: (id: string, periodo: number) => void
+  aoZerar: () => void
+}) {
   return (
     <main className="conteudo">
-      <PainelProgresso sessao={sessao} aoPreencher={aoPreencher} aoZerar={aoZerar} />
+      <PainelProgresso curriculo={curriculo} sessao={sessao} aoPreencher={aoPreencher} aoZerar={aoZerar} />
       {Array.from({ length: TOTAL_PERIODOS }, (_, i) => i + 1).map((periodo) => (
         <section className="periodo" key={periodo}>
           <h2>{periodo}º período</h2>
-          {v1.obrigatorias
+          {curriculo.obrigatorias
             .filter((d) => d.periodo === periodo)
             .map((d) => (
               <CartaoDisciplina
@@ -103,7 +120,7 @@ function PlanejarV1({ sessao, aoAlternar, aoPreencher, aoReatribuir, aoZerar }: 
       ))}
       <h2 className="secao-titulo">Eletivas</h2>
       <div>
-        {v1.eletivas.map((d) => (
+        {curriculo.eletivas.map((d) => (
           <span
             key={d.id}
             className={`eletiva-chip${sessao.cursadas.includes(d.id) ? ' cursada' : ''}`}
@@ -121,19 +138,44 @@ function PlanejarV1({ sessao, aoAlternar, aoPreencher, aoReatribuir, aoZerar }: 
   )
 }
 
+interface AbasProps {
+  aba: Versao
+  aoTrocar: (aba: Versao) => void
+}
+
+function Abas({ aba, aoTrocar }: AbasProps) {
+  return (
+    <nav className="abas" aria-label="Currículo">
+      <button type="button" className={aba === 'v1' ? 'ativa' : ''} onClick={() => aoTrocar('v1')}>
+        Planejar V1
+      </button>
+      <button type="button" className={aba === 'v2' ? 'ativa' : ''} onClick={() => aoTrocar('v2')}>
+        Planejar V2
+      </button>
+    </nav>
+  )
+}
+
 export default function App() {
   const { estado, alternarCursada, preencher, reatribuir, zerar } = useEstado()
+  const [aba, setAba] = useState<Versao>('v1')
+  const curriculo = aba === 'v1' ? v1 : v2
+  const sessao = estado[aba]
+
   return (
     <>
       <header className="cabecalho">
         <h1>Planejador de Período</h1>
-        <p>Engenharia de Computação — IPRJ/UERJ · {v1.titulo}</p>
+        <p>Engenharia de Computação — IPRJ/UERJ · {curriculo.titulo}</p>
       </header>
-      <PlanejarV1
-        sessao={estado.v1}
-        aoAlternar={(id) => alternarCursada('v1', id)}
-        aoPreencher={() => preencher('v1', v1)}
-        aoReatribuir={(id, p) => reatribuir('v1', id, p)}
+      <Abas aba={aba} aoTrocar={setAba} />
+      <Planejador
+        key={aba}
+        curriculo={curriculo}
+        sessao={sessao}
+        aoAlternar={(id) => alternarCursada(aba, id)}
+        aoPreencher={() => preencher(aba, curriculo)}
+        aoReatribuir={(id, p) => reatribuir(aba, id, p)}
         aoZerar={zerar}
       />
     </>

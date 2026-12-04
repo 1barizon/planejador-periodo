@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { calcularProgresso } from './progress'
 import type { Curriculo } from './curriculum'
 import v1Json from '../data/v1.json'
+import v2Json from '../data/v2.json'
 
 // Currículo sintético com valores conhecidos, para que os esperados
 // venham de um exemplo resolvido à mão, não da própria implementação.
@@ -61,5 +62,13 @@ describe('calcularProgresso', () => {
     const p = calcularProgresso(v1, [])
     expect(p.creditosTotais).toBe(185)
     expect(p.cargaHorariaTotal).toBe(3330)
+  })
+
+  it('no currículo V2 real, os totais obrigatórios são 214 créditos e 3210 horas', () => {
+    // Alvos das Equivalências (165 créditos) + exclusivas da V2 (49 créditos), conferidos à mão.
+    const v2 = v2Json as unknown as Curriculo
+    const p = calcularProgresso(v2, [])
+    expect(p.creditosTotais).toBe(214)
+    expect(p.cargaHorariaTotal).toBe(3210)
   })
 })

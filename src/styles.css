@@ -206,6 +206,32 @@ body {
   border: 1px solid var(--borda);
 }
 
+.abas {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.5rem 1rem 0;
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+.abas button {
+  border: 1px solid var(--borda);
+  border-bottom: none;
+  border-radius: 0.5rem 0.5rem 0 0;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--cinza-fundo);
+  color: var(--texto-suave);
+}
+
+.abas button.ativa {
+  background: var(--fundo);
+  color: var(--iprj-azul-escuro);
+  border-color: var(--iprj-azul);
+}
+
 
 .disciplina:last-child {
   border-bottom: none;
