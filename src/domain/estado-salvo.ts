@@ -1,6 +1,8 @@
 export interface SessaoCurriculo {
-  /** ids das Disciplinas Cursadas */
+  /** ids das Disciplinas Feitas (integralizadas) */
   cursadas: string[]
+  /** ids das Disciplinas **Fazendo** (não integralizam) */
+  fazendo: string[]
   /** id da Disciplina → período planejado no Plano */
   plano: Record<string, number>
 }
@@ -10,7 +12,7 @@ export interface EstadoApp {
   v2: SessaoCurriculo
 }
 
-const sessaoVazia = (): SessaoCurriculo => ({ cursadas: [], plano: {} })
+const sessaoVazia = (): SessaoCurriculo => ({ cursadas: [], fazendo: [], plano: {} })
 
 export const estadoVazio = (): EstadoApp => ({ v1: sessaoVazia(), v2: sessaoVazia() })
 
@@ -18,6 +20,9 @@ function ehSessao(valor: unknown): valor is SessaoCurriculo {
   if (typeof valor !== 'object' || valor === null) return false
   const s = valor as Record<string, unknown>
   if (!Array.isArray(s.cursadas) || s.cursadas.some((c) => typeof c !== 'string')) return false
+  if (s.fazendo !== undefined && (!Array.isArray(s.fazendo) || s.fazendo.some((c) => typeof c !== 'string'))) {
+    return false
+  }
   if (typeof s.plano !== 'object' || s.plano === null || Array.isArray(s.plano)) return false
   for (const [id, periodo] of Object.entries(s.plano)) {
     if (typeof id !== 'string' || typeof periodo !== 'number' || !Number.isFinite(periodo)) return false
@@ -36,7 +41,7 @@ export function validarEstado(bruto: unknown): EstadoApp | null {
   if ('v1' in dados && !ehSessao(dados.v1)) return null
   if ('v2' in dados && !ehSessao(dados.v2)) return null
   return {
-    v1: ehSessao(dados.v1) ? dados.v1 : sessaoVazia(),
-    v2: ehSessao(dados.v2) ? dados.v2 : sessaoVazia(),
+    v1: ehSessao(dados.v1) ? { ...dados.v1, fazendo: dados.v1.fazendo } : sessaoVazia(),
+    v2: ehSessao(dados.v2) ? { ...dados.v2, fazendo: dados.v2.fazendo } : sessaoVazia(),
   }
 }

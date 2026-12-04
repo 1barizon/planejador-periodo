@@ -10,10 +10,13 @@ describe('calcularProgresso', () => {
     expect(calcularProgresso(mini, [])).toEqual({
       creditosCursados: 0,
       cargaHorariaCursada: 0,
+      creditosFazendo: 0,
+      cargaHorariaFazendo: 0,
       creditosTotais: 9,
       cargaHorariaTotal: 135,
       fracaoObrigatorias: 0,
       eletivasCumpridas: 0,
+      eletivasFazendo: 0,
     })
   })
 
@@ -37,6 +40,22 @@ describe('calcularProgresso', () => {
   it('ignora ids desconhecidos sem quebrar o cálculo', () => {
     const p = calcularProgresso(mini, ['a', 'fantasma'])
     expect(p.creditosCursados).toBe(4)
+  })
+
+  it('Fazendo aparece em métricas separadas e não soma no cumprido', () => {
+    const p = calcularProgresso(mini, [], ['a', 'e1'])
+    expect(p.creditosCursados).toBe(0)
+    expect(p.creditosFazendo).toBe(4)
+    expect(p.cargaHorariaFazendo).toBe(60)
+    expect(p.eletivasFazendo).toBe(1)
+    expect(p.fracaoObrigatorias).toBe(0)
+  })
+
+  it('Fazendo e Feita não se misturam: cada uma na sua linha', () => {
+    const p = calcularProgresso(mini, ['b'], ['a'])
+    expect(p.creditosCursados).toBe(2)
+    expect(p.creditosFazendo).toBe(4)
+    expect(p.fracaoObrigatorias).toBeCloseTo(2 / 9)
   })
 
   it('no currículo V1 real, os totais obrigatórios são 185 créditos e 3330 horas', () => {

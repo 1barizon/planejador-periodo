@@ -50,6 +50,14 @@ _Avoid_: equivalência parcial, componente a componente
 **Disciplina** que o aluno marcou como já integralizada. O estado "cursada" é marcado pelo aluno e reflete em tempo real nas **Equivalências**.
 _Avoid_: feita, concluída
 
+**Fazendo**:
+Estado intermediário de uma **Disciplina** que o aluno está cursando no semestre corrente: não integraliza créditos nem dispara **Equivalência**, e tem precedência visual sobre a disciplina planejada no **Plano**.
+_Avoid_: em andamento, cursando
+
+**Feita**:
+**Disciplina** no estado final de integralização (sinônimo operacional de **Cursada**); só o estado Feita conta no **Progresso** e na **Transição**.
+_Avoid_: completa, finalizada
+
 **Plano**:
 Alocação de **Disciplinas** ainda não **Cursadas** em períodos futuros, período a período.
 _Avoid_: grade futura, cronograma

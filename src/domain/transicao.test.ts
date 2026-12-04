@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aplicarEquivalencias, progressoV2NaTransicao } from './transicao'
+import { aplicarEquivalencias, aplicarEquivalenciasFazendo, progressoV2NaTransicao } from './transicao'
 import type { Curriculo, MapaDeEquivalencias } from './curriculum'
 
 const v2Mini: Curriculo = {
@@ -64,6 +64,12 @@ describe('aplicarEquivalencias', () => {
   it('desmarcar a Cursada reverte o reflexo', () => {
     expect(aplicarEquivalencias(v2Mini, eq, [v1MiniIds.umaQueAbreDuas, v1MiniIds.parA])).toEqual(new Set(['x', 'y', 'z']))
     expect(aplicarEquivalencias(v2Mini, eq, [v1MiniIds.parA])).toEqual(new Set(['z']))
+  })
+
+  it('alvos de Disciplina Fazendo aparecem como Fazendo na V2, sem integralizar', () => {
+    expect(aplicarEquivalenciasFazendo(v2Mini, eq, [v1MiniIds.umaQueAbreDuas])).toEqual(new Set(['x', 'y']))
+    // Fazendo não integraliza: o Progresso só recebe Feitas, e aqui não há nenhuma
+    expect(progressoV2NaTransicao(v2Mini, eq, []).creditosCursados).toBe(0)
   })
 })
 

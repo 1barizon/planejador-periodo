@@ -5,8 +5,8 @@ import type { EstadoApp } from './estado-salvo'
 describe('validarEstado', () => {
   it('aceita um estado válido com Cursadas e Plano', () => {
     const estado: EstadoApp = {
-      v1: { cursadas: ['IPRJ01-07575'], plano: { 'IPRJ01-10759': 2 } },
-      v2: { cursadas: ['calculo-1'], plano: {} },
+      v1: { cursadas: ['IPRJ01-07575'], fazendo: [], plano: { 'IPRJ01-10759': 2 } },
+      v2: { cursadas: ['calculo-1'], fazendo: [], plano: {} },
     }
     expect(validarEstado(JSON.parse(JSON.stringify(estado)))).toEqual(estado)
   })
@@ -17,8 +17,8 @@ describe('validarEstado', () => {
 
   it('completa sessões ausentes com o estado vazio', () => {
     expect(validarEstado({ v1: { cursadas: ['a'], plano: {} } })).toEqual({
-      v1: { cursadas: ['a'], plano: {} },
-      v2: { cursadas: [], plano: {} },
+      v1: { cursadas: ['a'], fazendo: [], plano: {} },
+      v2: { cursadas: [], fazendo: [], plano: {} },
     })
   })
 
@@ -35,5 +35,15 @@ describe('validarEstado', () => {
     expect(validarEstado({ v1: { cursadas: [42], plano: {} } })).toBeNull()
     expect(validarEstado({ v1: { cursadas: [], plano: { a: 'x' } } })).toBeNull()
     expect(validarEstado({ v1: { cursadas: [], plano: { a: NaN } } })).toBeNull()
+  })
+
+  it('aceita e completa o campo Fazendo', () => {
+    expect(validarEstado({ v1: { cursadas: [], fazendo: ['a'], plano: {} } })).toEqual({
+      v1: { cursadas: [], fazendo: ['a'], plano: {} },
+      v2: { cursadas: [], fazendo: [], plano: {} },
+    })
+    // estado antigo salvo antes de Fazendo existir continua válido
+    expect(validarEstado({ v1: { cursadas: ['a'], plano: {} } })?.v1.fazendo).toEqual([])
+    expect(validarEstado({ v1: { cursadas: [], fazendo: 'a', plano: {} } })).toBeNull()
   })
 })

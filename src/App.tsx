@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Curriculo, Disciplina, MapaDeEquivalencias, todasDisciplinas } from './domain/curriculum'
 import { calcularProgresso, type Progresso } from './domain/progress'
-import { aplicarEquivalencias, progressoV2NaTransicao } from './domain/transicao'
+import { aplicarEquivalencias, aplicarEquivalenciasFazendo, progressoV2NaTransicao } from './domain/transicao'
+import { estadoDoPeriodo, type EstadoDePeriodo } from './domain/status'
 import v1Data from './data/v1.json'
 import v2Data from './data/v2.json'
 import equivalenciasData from './data/equivalencias.json'
@@ -18,33 +19,53 @@ const TOTAL_PERIODOS = 10
 
 type Versao = 'v1' | 'v2' | 'transicao'
 type Sessao = EstadoApp['v1']
-type Plano = Sessao['plano']
+
 
 interface PropsDisciplina {
   disciplina: Disciplina
-  cursada: boolean
-  /** período planejado, quando presente no Plano */
+  status: 'feita' | 'fazendo' | 'nenhuma'
+  /** período planejado no Plano, quando presente */
   periodoPlanejado?: number
   /** períodos oferecidos no seletor de reatribuição */
   periodosDoSeletor: number[]
-  aoAlternar: () => void
+  aoCiclar: () => void
+  aoAlternarFeita: () => void
   aoReatribuir?: (periodo: number) => void
 }
 
-function CartaoDisciplina({ disciplina, cursada, periodoPlanejado, periodosDoSeletor, aoAlternar, aoReatribuir }: PropsDisciplina) {
+function CartaoDisciplina({ disciplina, status, periodoPlanejado, periodosDoSeletor, aoCiclar, aoAlternarFeita, aoReatribuir }: PropsDisciplina) {
   const classes = ['disciplina']
-  if (cursada) classes.push('cursada')
-  if (periodoPlanejado !== undefined && !cursada) classes.push('planejada')
+  if (status === 'feita') classes.push('cursada')
+  if (status === 'fazendo') classes.push('fazendo')
+  if (periodoPlanejado !== undefined && status === 'nenhuma') classes.push('planejada')
   if (disciplina.exclusiva) classes.push('exclusiva')
   return (
     <div className={classes.join(' ')}>
-      <div className="nome" onClick={aoAlternar} role="checkbox" aria-checked={cursada} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && aoAlternar()}>
-        {disciplina.nome}
+      <div className="linha-disciplina">
+        <span
+          className={`bolinha ${status}`}
+          onClick={aoCiclar}
+          role="button"
+          aria-label={`Ciclar status: ${status === 'nenhuma' ? 'não feita' : status}`}
+          title="Clique: não feita → fazendo → feita"
+          tabIndex={0}
+          onKeyDown={(e) => e.key === 'Enter' && aoCiclar()}
+        />
+        <div
+          className="nome"
+          onClick={aoAlternarFeita}
+          role="checkbox"
+          aria-checked={status === 'feita'}
+          tabIndex={0}
+          onKeyDown={(e) => e.key === 'Enter' && aoAlternarFeita()}
+        >
+          {disciplina.nome}
+        </div>
       </div>
       <div className="meta">
         {disciplina.creditos} créd · {disciplina.cargaHoraria}h
       </div>
-      {periodoPlanejado !== undefined && !cursada && aoReatribuir && (
+      {periodoPlanejado !== undefined && status === 'nenhuma' && aoReatribuir && (
         <label className="seletor-plano">
           Planejar no
           <select value={periodoPlanejado} onChange={(e) => aoReatribuir(Number(e.target.value))} onClick={(e) => e.stopPropagation()}>
@@ -76,6 +97,16 @@ function ExibicaoProgresso({ progresso, vagasDeEletiva, nota }: { progresso: Pro
         <span>
           Eletivas: <strong>{progresso.eletivasCumpridas}/{vagasDeEletiva}</strong>
         </span>
+        {progresso.creditosFazendo > 0 && (
+          <span className="fazendo-info">
+            Fazendo: <strong>{progresso.creditosFazendo} créd · {progresso.cargaHorariaFazendo}h</strong>
+          </span>
+        )}
+        {progresso.eletivasFazendo > 0 && (
+          <span className="fazendo-info">
+            Fazendo (eletivas): <strong>{progresso.eletivasFazendo}</strong>
+          </span>
+        )}
       </div>
       <div className="barra">
         <div style={{ width: `${progresso.fracaoObrigatorias * 100}%` }} />
@@ -88,79 +119,112 @@ function ExibicaoProgresso({ progresso, vagasDeEletiva, nota }: { progresso: Pro
 /**
  * Grade de períodos de um currículo: obrigatórias na coluna do período de
  * oferta; eletivas pendentes aparecem como cartões âmbar na coluna em que
- * estão planejadas (as demais ficam nos chips abaixo da grade).
+ * estão planejadas (as demais ficam nos chips abaixo da grade). Cada período
+ * tem o botão de ação em massa (1 clique Fazendo, 2 Feita, 3 reset).
  */
 function GradeCurricular({
   curriculo,
-  cursadas,
-  plano,
-  aoAlternar,
+  sessao,
+  aoCiclar,
+  aoAlternarFeita,
   aoReatribuir,
+  aoAvancarPeriodo,
   periodosDeEletiva,
 }: {
   curriculo: Curriculo
-  cursadas: string[]
-  plano: Plano
-  aoAlternar: (id: string) => void
+  sessao: Sessao
+  aoCiclar: (id: string) => void
+  aoAlternarFeita: (id: string) => void
   aoReatribuir?: (id: string, periodo: number) => void
+  aoAvancarPeriodo?: (disciplinas: Disciplina[]) => void
   /** períodos válidos para o seletor de eletivas; omitido = sem planejamento de eletivas */
   periodosDeEletiva?: number[]
 }) {
-  const cursadasSet = new Set(cursadas)
+  const fazendo = new Set(sessao.fazendo ?? [])
+  const cursadas = new Set(sessao.cursadas)
+  const statusDe = (id: string): 'feita' | 'fazendo' | 'nenhuma' =>
+    fazendo.has(id) ? 'fazendo' : cursadas.has(id) ? 'feita' : 'nenhuma'
   const eletivasPlanejadas = periodosDeEletiva
-    ? curriculo.eletivas.filter((d) => !cursadasSet.has(d.id) && plano[d.id] !== undefined)
+    ? curriculo.eletivas.filter((d) => statusDe(d.id) === 'nenhuma' && sessao.plano[d.id] !== undefined)
     : []
 
   return (
     <div className="grid-periodos">
-      {Array.from({ length: TOTAL_PERIODOS }, (_, i) => i + 1).map((periodo) => (
-        <section className="periodo" key={periodo}>
-          <h2>{periodo}º período</h2>
-          {curriculo.obrigatorias
-            .filter((d) => d.periodo === periodo)
-            .map((d) => (
+      {Array.from({ length: TOTAL_PERIODOS }, (_, i) => i + 1).map((periodo) => {
+        const doPeriodo = curriculo.obrigatorias.filter((d) => d.periodo === periodo)
+        const comEletivas = periodosDeEletiva
+          ? doPeriodo.concat(eletivasPlanejadas.filter((d) => sessao.plano[d.id] === periodo))
+          : doPeriodo
+        const estado = estadoDoPeriodo(comEletivas, sessao.cursadas, sessao.fazendo ?? [])
+        const rotacao: Record<EstadoDePeriodo, string> = {
+          restante: 'Marcar período: fazendo',
+          'tudo-fazendo': 'Marcar período: feita',
+          'tudo-feita': 'Desmarcar período',
+        }
+        return (
+          <section className="periodo" key={periodo}>
+            <h2>
+              {periodo}º período
+              {aoAvancarPeriodo && comEletivas.length > 0 && (
+                <button
+                  type="button"
+                  className="botao-periodo"
+                  onClick={() => aoAvancarPeriodo(comEletivas)}
+                  title="1º clique: tudo fazendo · 2º: tudo feita · 3º: desmarcar"
+                >
+                  {rotacao[estado]}
+                </button>
+              )}
+            </h2>
+            {doPeriodo.map((d) => (
               <CartaoDisciplina
                 key={d.id}
                 disciplina={d}
-                cursada={cursadasSet.has(d.id)}
-                periodoPlanejado={plano[d.id]}
+                status={statusDe(d.id)}
+                periodoPlanejado={sessao.plano[d.id]}
                 periodosDoSeletor={Array.from({ length: TOTAL_PERIODOS }, (_, i) => i + 1)}
-                aoAlternar={() => aoAlternar(d.id)}
+                aoCiclar={() => aoCiclar(d.id)}
+                aoAlternarFeita={() => aoAlternarFeita(d.id)}
                 aoReatribuir={aoReatribuir && ((p) => aoReatribuir(d.id, p))}
               />
             ))}
-          {eletivasPlanejadas
-            .filter((d) => plano[d.id] === periodo)
-            .map((d) => (
-              <CartaoDisciplina
-                key={d.id}
-                disciplina={d}
-                cursada={false}
-                periodoPlanejado={plano[d.id]}
-                periodosDoSeletor={periodosDeEletiva ?? []}
-                aoAlternar={() => aoAlternar(d.id)}
-                aoReatribuir={aoReatribuir && ((p) => aoReatribuir(d.id, p))}
-              />
-            ))}
-        </section>
-      ))}
+            {eletivasPlanejadas
+              .filter((d) => sessao.plano[d.id] === periodo)
+              .map((d) => (
+                <CartaoDisciplina
+                  key={d.id}
+                  disciplina={d}
+                  status="nenhuma"
+                  periodoPlanejado={sessao.plano[d.id]}
+                  periodosDoSeletor={periodosDeEletiva ?? []}
+                  aoCiclar={() => aoCiclar(d.id)}
+                  aoAlternarFeita={() => aoAlternarFeita(d.id)}
+                  aoReatribuir={aoReatribuir && ((p) => aoReatribuir(d.id, p))}
+                />
+              ))}
+          </section>
+        )
+      })}
     </div>
   )
 }
 
-function ChipsEletivas({ curriculo, cursadas, aoAlternar, ocultarIds }: { curriculo: Curriculo; cursadas: string[]; aoAlternar: (id: string) => void; ocultarIds?: Set<string> }) {
+function ChipsEletivas({ curriculo, sessao, aoCiclar, aoAlternarFeita, ocultarIds }: { curriculo: Curriculo; sessao: Sessao; aoCiclar: (id: string) => void; aoAlternarFeita: (id: string) => void; ocultarIds?: Set<string> }) {
+  const fazendo = new Set(sessao.fazendo ?? [])
   return (
     <div>
       {curriculo.eletivas.map((d) =>
         ocultarIds?.has(d.id) ? null : (
           <span
             key={d.id}
-            className={`eletiva-chip${cursadas.includes(d.id) ? ' cursada' : ''}`}
-            onClick={() => aoAlternar(d.id)}
+            className={`eletiva-chip${fazendo.has(d.id) ? ' fazendo' : sessao.cursadas.includes(d.id) ? ' cursada' : ''}`}
+            onClick={() => aoAlternarFeita(d.id)}
             role="checkbox"
-            aria-checked={cursadas.includes(d.id)}
+            aria-checked={sessao.cursadas.includes(d.id)}
             tabIndex={0}
-            onKeyDown={(e) => e.key === 'Enter' && aoAlternar(d.id)}
+            onKeyDown={(e) => e.key === 'Enter' && aoAlternarFeita(d.id)}
+            onDoubleClick={() => aoCiclar(d.id)}
+            title="Clique: marcar Feita · duplo clique: ciclar status"
           >
             {d.nome}
           </span>
@@ -171,7 +235,7 @@ function ChipsEletivas({ curriculo, cursadas, aoAlternar, ocultarIds }: { curric
 }
 
 function PainelProgresso({ curriculo, sessao, aoPreencher, aoZerar }: { curriculo: Curriculo; sessao: Sessao; aoPreencher: () => void; aoZerar: () => void }) {
-  const progresso = calcularProgresso(curriculo, sessao.cursadas)
+  const progresso = calcularProgresso(curriculo, sessao.cursadas, sessao.fazendo ?? [])
   return (
     <section className="progresso" aria-label="Progresso">
       <ExibicaoProgresso progresso={progresso} vagasDeEletiva={curriculo.vagasDeEletiva} />
@@ -190,52 +254,82 @@ function PainelProgresso({ curriculo, sessao, aoPreencher, aoZerar }: { curricul
 function Planejador({
   curriculo,
   sessao,
-  aoAlternar,
+  aoCiclar,
+  aoAlternarFeita,
+  aoAvancarPeriodo,
   aoPreencher,
   aoReatribuir,
   aoZerar,
 }: {
   curriculo: Curriculo
   sessao: Sessao
-  aoAlternar: (id: string) => void
+  aoCiclar: (id: string) => void
+  aoAlternarFeita: (id: string) => void
+  aoAvancarPeriodo: (disciplinas: Disciplina[]) => void
   aoPreencher: () => void
   aoReatribuir: (id: string, periodo: number) => void
   aoZerar: () => void
 }) {
-  const cursadasSet = new Set(sessao.cursadas)
-  // eletivas pendentes que estão no Plano viram cartões âmbar na grade;
+  const fazendo = new Set(sessao.fazendo ?? [])
+  // eletivas pendentes que estão no Plano ou Fazendo viram cartões na grade;
   // as demais ficam nos chips para poderem ser cursadas
-  const eletivasPlanejadas = new Set(
-    curriculo.eletivas.filter((d) => !cursadasSet.has(d.id) && sessao.plano[d.id] !== undefined).map((d) => d.id),
+  const eletivasNaGrade = new Set(
+    curriculo.eletivas
+      .filter((d) => !sessao.cursadas.includes(d.id) && (sessao.plano[d.id] !== undefined || fazendo.has(d.id)))
+      .map((d) => d.id),
   )
   return (
     <main className="conteudo">
       <PainelProgresso curriculo={curriculo} sessao={sessao} aoPreencher={aoPreencher} aoZerar={aoZerar} />
       <GradeCurricular
         curriculo={curriculo}
-        cursadas={sessao.cursadas}
-        plano={sessao.plano}
-        aoAlternar={aoAlternar}
+        sessao={sessao}
+        aoCiclar={aoCiclar}
+        aoAlternarFeita={aoAlternarFeita}
+        aoAvancarPeriodo={aoAvancarPeriodo}
         aoReatribuir={aoReatribuir}
         periodosDeEletiva={curriculo.periodosDeEletiva.map((p) => p.periodo)}
       />
       <h2 className="secao-titulo">Eletivas</h2>
-      <ChipsEletivas curriculo={curriculo} cursadas={sessao.cursadas} aoAlternar={aoAlternar} ocultarIds={eletivasPlanejadas} />
-      <p className="nota">Eletivas planejadas aparecem como cartões âmbar no período escolhido; clique no nome para marcar como Cursada.</p>
+      <ChipsEletivas curriculo={curriculo} sessao={sessao} aoCiclar={aoCiclar} aoAlternarFeita={aoAlternarFeita} ocultarIds={eletivasNaGrade} />
+      <p className="nota">Clique no chip para marcar Feita; duplo clique cicla o status. Eletivas planejadas aparecem como cartões âmbar no período escolhido.</p>
     </main>
   )
 }
 
-function TransicaoView({ sessaoV1, aoAlternarV1, aoZerar }: { sessaoV1: Sessao; aoAlternarV1: (id: string) => void; aoZerar: () => void }) {
+function TransicaoView({
+  sessaoV1,
+  aoCiclarV1,
+  aoAlternarFeitaV1,
+  aoAvancarPeriodoV1,
+  aoZerar,
+}: {
+  sessaoV1: Sessao
+  aoCiclarV1: (id: string) => void
+  aoAlternarFeitaV1: (id: string) => void
+  aoAvancarPeriodoV1: (disciplinas: Disciplina[]) => void
+  aoZerar: () => void
+}) {
   const cursadasV1 = sessaoV1.cursadas
+  const fazendoV1 = sessaoV1.fazendo ?? []
   const integralizadas = aplicarEquivalencias(v2, equivalencias, cursadasV1)
+  const fazendoNaV2 = aplicarEquivalenciasFazendo(v2, equivalencias, fazendoV1)
   const progresso = progressoV2NaTransicao(v2, equivalencias, cursadasV1)
+  const progressoFazendoV2 = calcularProgresso(v2, [...integralizadas], [...fazendoNaV2])
 
   const idsV1 = new Map(todasDisciplinas(v1).map((d) => [d.id, d.nome]))
-  const semCorrespondencia = cursadasV1.filter((id) => (equivalencias.origens[id] ?? []).length === 0 && idsV1.has(id))
+  const semCorrespondencia = [...cursadasV1, ...fazendoV1].filter(
+    (id) => (equivalencias.origens[id] ?? []).length === 0 && idsV1.has(id),
+  )
 
-  const pendentes = v2.obrigatorias.filter((d) => !integralizadas.has(d.id))
+  const pendentes = v2.obrigatorias.filter((d) => !integralizadas.has(d.id) && !fazendoNaV2.has(d.id))
   const vagasRestantes = v2.vagasDeEletiva - progresso.eletivasCumpridas
+
+  const sessaoV2Projetada: Sessao = {
+    cursadas: [...integralizadas],
+    fazendo: [...fazendoNaV2],
+    plano: {},
+  }
 
   return (
     <main className="conteudo">
@@ -245,6 +339,11 @@ function TransicaoView({ sessaoV1, aoAlternarV1, aoZerar }: { sessaoV1: Sessao; 
           vagasDeEletiva={v2.vagasDeEletiva}
           nota="Marque as Cursadas na V1 abaixo; a V2 reflete em tempo real via Equivalências."
         />
+        {progressoFazendoV2.creditosFazendo > 0 && (
+          <p className="nota fazendo-info">
+            Fazendo na V1 (projeta {progressoFazendoV2.creditosFazendo} créd na V2, mas não integraliza ainda).
+          </p>
+        )}
         <div className="acoes">
           <button type="button" className="secundario" onClick={() => window.confirm('Zerar todas as Cursadas e o Plano?') && aoZerar()}>
             Zerar
@@ -256,7 +355,7 @@ function TransicaoView({ sessaoV1, aoAlternarV1, aoZerar }: { sessaoV1: Sessao; 
         <section className="aviso">
           <h3>Disciplinas sem correspondência — não integralizam nada na V2</h3>
           <p>
-            Conforme o quadro de correspondências, estas disciplinas cursadas na V1 não têm Equivalência na V2 e não geram
+            Conforme o quadro de correspondências, estas disciplinas da V1 não têm Equivalência na V2 e não geram
             integralização (ADR-0001). Em caso de dúvida, procure a coordenação.
           </p>
           <ul>
@@ -267,19 +366,27 @@ function TransicaoView({ sessaoV1, aoAlternarV1, aoZerar }: { sessaoV1: Sessao; 
         </section>
       )}
 
-      <section className="bloco-transicao">
-        <h2 className="secao-titulo">Sua V1</h2>
-        <GradeCurricular curriculo={v1} cursadas={cursadasV1} plano={{}} aoAlternar={aoAlternarV1} />
-        <h2 className="secao-titulo">Eletivas V1</h2>
-        <ChipsEletivas curriculo={v1} cursadas={cursadasV1} aoAlternar={aoAlternarV1} />
-      </section>
+      <div className="colunas-comparacao">
+        <section className="bloco-transicao">
+          <h2 className="secao-titulo">Sua V1</h2>
+          <GradeCurricular
+            curriculo={v1}
+            sessao={sessaoV1}
+            aoCiclar={aoCiclarV1}
+            aoAlternarFeita={aoAlternarFeitaV1}
+            aoAvancarPeriodo={aoAvancarPeriodoV1}
+          />
+          <h2 className="secao-titulo">Eletivas V1</h2>
+          <ChipsEletivas curriculo={v1} sessao={sessaoV1} aoCiclar={aoCiclarV1} aoAlternarFeita={aoAlternarFeitaV1} />
+        </section>
 
-      <section className="bloco-transicao">
-        <h2 className="secao-titulo">Como a V2 fica</h2>
-        <GradeCurricular curriculo={v2} cursadas={[...integralizadas]} plano={{}} aoAlternar={() => {}} />
-        <h2 className="secao-titulo">Eletivas V2</h2>
-        <ChipsEletivas curriculo={v2} cursadas={[...integralizadas]} aoAlternar={() => {}} />
-      </section>
+        <section className="bloco-transicao">
+          <h2 className="secao-titulo">Como a V2 fica</h2>
+          <GradeCurricular curriculo={v2} sessao={sessaoV2Projetada} aoCiclar={() => {}} aoAlternarFeita={() => {}} />
+          <h2 className="secao-titulo">Eletivas V2</h2>
+          <ChipsEletivas curriculo={v2} sessao={sessaoV2Projetada} aoCiclar={() => {}} aoAlternarFeita={() => {}} />
+        </section>
+      </div>
 
       <section className="pendencias">
         <h2 className="secao-titulo">O que falta na V2</h2>
@@ -320,7 +427,7 @@ function Abas({ aba, aoTrocar }: AbasProps) {
 }
 
 export default function App() {
-  const { estado, alternarCursada, preencher, reatribuir, zerar, setEstado } = useEstado()
+  const { estado, alternarCursada, ciclarStatus, avancarPeriodo, preencher, reatribuir, zerar, setEstado } = useEstado()
   const [aba, setAba] = useState<Versao>('v1')
   const titulo =
     aba === 'transicao' ? `${v1.titulo} → ${v2.titulo}` : (aba === 'v1' ? v1.titulo : v2.titulo)
@@ -333,13 +440,21 @@ export default function App() {
       </header>
       <Abas aba={aba} aoTrocar={setAba} />
       {aba === 'transicao' ? (
-        <TransicaoView sessaoV1={estado.v1} aoAlternarV1={(id) => alternarCursada('v1', id)} aoZerar={zerar} />
+        <TransicaoView
+          sessaoV1={estado.v1}
+          aoCiclarV1={(id) => ciclarStatus('v1', id)}
+          aoAlternarFeitaV1={(id) => alternarCursada('v1', id)}
+          aoAvancarPeriodoV1={(ds) => avancarPeriodo('v1', ds)}
+          aoZerar={zerar}
+        />
       ) : (
         <Planejador
           key={aba}
           curriculo={CURRICULOS[aba]}
           sessao={estado[aba]}
-          aoAlternar={(id) => alternarCursada(aba, id)}
+          aoCiclar={(id) => ciclarStatus(aba, id)}
+          aoAlternarFeita={(id) => alternarCursada(aba, id)}
+          aoAvancarPeriodo={(ds) => avancarPeriodo(aba, ds)}
           aoPreencher={() => preencher(aba, CURRICULOS[aba])}
           aoReatribuir={(id, p) => reatribuir(aba, id, p)}
           aoZerar={zerar}

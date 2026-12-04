@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { limparPlano, preencherPlano, type Plano } from './domain/plan'
-import type { Curriculo } from './domain/curriculum'
+import { avancarStatusDePeriodo } from './domain/status'
+import type { Curriculo, Disciplina } from './domain/curriculum'
 import { validarEstado, estadoVazio, type EstadoApp } from './domain/estado-salvo'
 
 export type { EstadoApp, SessaoCurriculo } from './domain/estado-salvo'
@@ -33,11 +34,34 @@ export function useEstado() {
   const alternarCursada = useCallback((versao: 'v1' | 'v2', id: string) => {
     setEstado((atual) => {
       const sessao = atual[versao]
-      const cursadas = sessao.cursadas.includes(id)
-        ? sessao.cursadas.filter((c) => c !== id)
-        : [...sessao.cursadas, id]
-      return { ...atual, [versao]: { ...sessao, cursadas, plano: limparPlano(sessao.plano, cursadas) } }
+      const feita = sessao.cursadas.includes(id)
+      const cursadas = feita ? sessao.cursadas.filter((c) => c !== id) : [...sessao.cursadas, id]
+      const fazendo = feita ? sessao.fazendo : sessao.fazendo.filter((c) => c !== id)
+      return { ...atual, [versao]: { ...sessao, cursadas, fazendo, plano: limparPlano(sessao.plano, cursadas.concat(fazendo)) } }
     })
+  }, [])
+
+  /** Ciclo da bolinha: não feita → Fazendo → Feita → não feita */
+  const ciclarStatus = useCallback((versao: 'v1' | 'v2', id: string) => {
+    setEstado((atual) => {
+      const sessao = atual[versao]
+      let cursadas = sessao.cursadas
+      let fazendo = sessao.fazendo
+      if (sessao.fazendo.includes(id)) {
+        cursadas = [...cursadas, id]
+        fazendo = fazendo.filter((c) => c !== id)
+      } else if (sessao.cursadas.includes(id)) {
+        cursadas = cursadas.filter((c) => c !== id)
+      } else {
+        fazendo = [...fazendo, id]
+      }
+      return { ...atual, [versao]: { ...sessao, cursadas, fazendo, plano: limparPlano(sessao.plano, cursadas.concat(fazendo)) } }
+    })
+  }, [])
+
+  /** Ação em massa do botão de período (ciclo completo, testado no domínio) */
+  const avancarPeriodo = useCallback((versao: 'v1' | 'v2', disciplinas: Disciplina[]) => {
+    setEstado((atual) => ({ ...atual, [versao]: avancarStatusDePeriodo(disciplinas, atual[versao]) }))
   }, [])
 
   const preencher = useCallback((versao: 'v1' | 'v2', curriculo: Curriculo) => {
@@ -60,5 +84,5 @@ export function useEstado() {
     setEstado(estadoVazio())
   }, [])
 
-  return { estado, alternarCursada, preencher, reatribuir, zerar, setEstado }
+  return { estado, alternarCursada, ciclarStatus, avancarPeriodo, preencher, reatribuir, zerar, setEstado }
 }
