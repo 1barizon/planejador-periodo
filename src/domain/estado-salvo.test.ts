@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { validarEstado, estadoVazio } from './estado'
-import type { EstadoApp } from './estado'
+import { validarEstado, estadoVazio } from './estado-salvo'
+import type { EstadoApp } from './estado-salvo'
 
 describe('validarEstado', () => {
   it('aceita um estado válido com Cursadas e Plano', () => {
@@ -34,5 +34,6 @@ describe('validarEstado', () => {
     expect(validarEstado({ v1: { cursadas: [], plano: [] } })).toBeNull()
     expect(validarEstado({ v1: { cursadas: [42], plano: {} } })).toBeNull()
     expect(validarEstado({ v1: { cursadas: [], plano: { a: 'x' } } })).toBeNull()
+    expect(validarEstado({ v1: { cursadas: [], plano: { a: NaN } } })).toBeNull()
   })
 })

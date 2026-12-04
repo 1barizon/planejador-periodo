@@ -6,7 +6,7 @@ export interface Progresso {
   creditosTotais: number
   cargaHorariaTotal: number
   /** fração de 0 a 1 das obrigatórias, medida em créditos */
-  percentualObrigatorias: number
+  fracaoObrigatorias: number
   /** quantas Vagas de Eletiva estão preenchidas */
   eletivasCumpridas: number
 }
@@ -39,7 +39,7 @@ export function calcularProgresso(curriculo: Curriculo, cursadas: string[]): Pro
     cargaHorariaCursada,
     creditosTotais,
     cargaHorariaTotal,
-    percentualObrigatorias: creditosTotais > 0 ? creditosCursados / creditosTotais : 0,
+    fracaoObrigatorias: creditosTotais > 0 ? creditosCursados / creditosTotais : 0,
     eletivasCumpridas,
   }
 }

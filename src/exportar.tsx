@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { toPng } from 'html-to-image'
-import { validarEstado, type EstadoApp } from './domain/estado'
+import { validarEstado, type EstadoApp } from './domain/estado-salvo'
 
 function baixar(url: string, nome: string) {
   const a = document.createElement('a')
@@ -12,12 +12,17 @@ function baixar(url: string, nome: string) {
 async function exportarImagem() {
   const area = document.getElementById('area-exportavel')
   if (!area) return
-  const png = await toPng(area, { backgroundColor: '#ffffff', pixelRatio: 2 })
+  const png = await toPng(area, {
+    backgroundColor: '#ffffff',
+    pixelRatio: 2,
+    // a imagem carrega só o plano: sem navegação nem barra de ações
+    filter: (node) => !(node instanceof HTMLElement && (node.classList.contains('abas') || node.classList.contains('acoes-exportar'))),
+  })
   const blob = await (await fetch(png)).blob()
   const arquivo = new File([blob], 'planejador-periodo.png', { type: 'image/png' })
   if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [arquivo] })) {
     try {
-      await navigator.share({ files: [arquivo], title: 'Meu plano' })
+      await navigator.share({ files: [arquivo], title: 'Meu Plano' })
       return
     } catch {
       // usuário cancelou o share: cai para o download

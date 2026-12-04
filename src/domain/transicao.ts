@@ -1,4 +1,4 @@
-import type { Curriculo, MapaDeEquivalencias } from './curriculum'
+import { Curriculo, MapaDeEquivalencias, todasDisciplinas } from './curriculum'
 import { calcularProgresso, type Progresso } from './progress'
 
 /**
@@ -13,7 +13,7 @@ export function aplicarEquivalencias(
   equivalencias: MapaDeEquivalencias,
   cursadasV1: string[],
 ): Set<string> {
-  const idsV2 = new Set([...curriculoV2.obrigatorias, ...curriculoV2.eletivas].map((d) => d.id))
+  const idsV2 = new Set(todasDisciplinas(curriculoV2).map((d) => d.id))
   const integralizadas = new Set<string>()
   for (const origem of cursadasV1) {
     for (const alvo of equivalencias.origens[origem] ?? []) {

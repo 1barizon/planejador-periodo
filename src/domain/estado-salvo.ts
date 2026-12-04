@@ -20,7 +20,7 @@ function ehSessao(valor: unknown): valor is SessaoCurriculo {
   if (!Array.isArray(s.cursadas) || s.cursadas.some((c) => typeof c !== 'string')) return false
   if (typeof s.plano !== 'object' || s.plano === null || Array.isArray(s.plano)) return false
   for (const [id, periodo] of Object.entries(s.plano)) {
-    if (typeof id !== 'string' || typeof periodo !== 'number') return false
+    if (typeof id !== 'string' || typeof periodo !== 'number' || !Number.isFinite(periodo)) return false
   }
   return true
 }

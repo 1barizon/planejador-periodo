@@ -12,6 +12,11 @@ export interface Disciplina {
   exclusiva?: boolean
 }
 
+/** Todas as disciplinas de um currículo (obrigatórias + eletivas). */
+export function todasDisciplinas(curriculo: Curriculo): Disciplina[] {
+  return [...curriculo.obrigatorias, ...curriculo.eletivas]
+}
+
 export interface Curriculo {
   versao: 'V1' | 'V2'
   titulo: string

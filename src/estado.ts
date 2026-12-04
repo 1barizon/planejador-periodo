@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { limparPlano, preencherPlano, type Plano } from './domain/plan'
 import type { Curriculo } from './domain/curriculum'
-import { validarEstado, estadoVazio, type EstadoApp } from './domain/estado'
+import { validarEstado, estadoVazio, type EstadoApp } from './domain/estado-salvo'
 
-export type { EstadoApp, SessaoCurriculo } from './domain/estado'
+export type { EstadoApp, SessaoCurriculo } from './domain/estado-salvo'
 
 const CHAVE = 'planejador-periodo:estado:1'
 
