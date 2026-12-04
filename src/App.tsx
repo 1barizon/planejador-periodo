@@ -89,7 +89,7 @@ function ExibicaoProgresso({ progresso, vagasDeEletiva, nota }: { progresso: Pro
           Obrigatórias: <strong>{progresso.creditosCursados}/{progresso.creditosTotais} créd</strong>
         </span>
         <span>
-          Obrigatórias Cursadas: <strong>{progresso.obrigatoriasCursadas}/{progresso.obrigatoriasTotais}</strong>
+          Obrigatórias Cursadas: <strong>{progresso.obrigatoriasCursadas}/{progresso.obrigatoriasTotais} Disciplinas</strong>
         </span>
         <span>
           Carga horária: <strong>{progresso.cargaHorariaCursada}/{progresso.cargaHorariaTotal}h</strong>
