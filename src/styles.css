@@ -172,6 +172,30 @@ body {
   font-weight: 600;
 }
 
+.caixa-eletivas {
+  border: 1px solid var(--borda);
+  border-radius: 0.6rem;
+  background: var(--cinza-fundo);
+  padding: 0.5rem 0.75rem;
+}
+
+.cabecalho-eletivas {
+  font-size: 0.78rem;
+  color: var(--texto-suave);
+  margin-bottom: 0.35rem;
+}
+
+.cabecalho-eletivas strong {
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Caixa rolável: mostra ~6 linhas de chips e rola o resto */
+.corpo-eletivas {
+  max-height: 12rem;
+  overflow-y: auto;
+}
+
 .seletor-plano {
   display: inline-flex;
   align-items: center;

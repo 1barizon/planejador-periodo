@@ -89,6 +89,9 @@ function ExibicaoProgresso({ progresso, vagasDeEletiva, nota }: { progresso: Pro
           Obrigatórias: <strong>{progresso.creditosCursados}/{progresso.creditosTotais} créd</strong>
         </span>
         <span>
+          Obrigatórias cursadas: <strong>{progresso.obrigatoriasCursadas}/{progresso.obrigatoriasTotais}</strong>
+        </span>
+        <span>
           Carga horária: <strong>{progresso.cargaHorariaCursada}/{progresso.cargaHorariaTotal}h</strong>
         </span>
         <span>
@@ -211,25 +214,32 @@ function GradeCurricular({
 
 function ChipsEletivas({ curriculo, sessao, aoCiclar, aoAlternarFeita, ocultarIds }: { curriculo: Curriculo; sessao: Sessao; aoCiclar: (id: string) => void; aoAlternarFeita: (id: string) => void; ocultarIds?: Set<string> }) {
   const fazendo = new Set(sessao.fazendo ?? [])
+  const cursadas = new Set(sessao.cursadas)
+  const eletivasCursadas = curriculo.eletivas.filter((d) => cursadas.has(d.id)).length
   return (
-    <div>
-      {curriculo.eletivas.map((d) =>
-        ocultarIds?.has(d.id) ? null : (
-          <span
-            key={d.id}
-            className={`eletiva-chip${fazendo.has(d.id) ? ' fazendo' : sessao.cursadas.includes(d.id) ? ' cursada' : ''}`}
-            onClick={() => aoAlternarFeita(d.id)}
-            role="checkbox"
-            aria-checked={sessao.cursadas.includes(d.id)}
-            tabIndex={0}
-            onKeyDown={(e) => e.key === 'Enter' && aoAlternarFeita(d.id)}
-            onDoubleClick={() => aoCiclar(d.id)}
-            title="Clique: marcar Feita · duplo clique: ciclar status"
-          >
-            {d.nome}
-          </span>
-        ),
-      )}
+    <div className="caixa-eletivas">
+      <div className="cabecalho-eletivas">
+        Vagas de Eletiva: <strong>{eletivasCursadas}/{curriculo.vagasDeEletiva}</strong>
+      </div>
+      <div className="corpo-eletivas">
+        {curriculo.eletivas.map((d) =>
+          ocultarIds?.has(d.id) ? null : (
+            <span
+              key={d.id}
+              className={`eletiva-chip${fazendo.has(d.id) ? ' fazendo' : cursadas.has(d.id) ? ' cursada' : ''}`}
+              onClick={() => aoAlternarFeita(d.id)}
+              role="checkbox"
+              aria-checked={cursadas.has(d.id)}
+              tabIndex={0}
+              onKeyDown={(e) => e.key === 'Enter' && aoAlternarFeita(d.id)}
+              onDoubleClick={() => aoCiclar(d.id)}
+              title="Clique: marcar Feita · duplo clique: ciclar status"
+            >
+              {d.nome}
+            </span>
+          ),
+        )}
+      </div>
     </div>
   )
 }

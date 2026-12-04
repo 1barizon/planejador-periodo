@@ -3,6 +3,10 @@ import type { Curriculo } from './curriculum'
 export interface Progresso {
   creditosCursados: number
   cargaHorariaCursada: number
+  /** quantas Disciplinas obrigatórias estão Cursadas, contadas por quantidade */
+  obrigatoriasCursadas: number
+  /** total de Disciplinas obrigatórias do currículo */
+  obrigatoriasTotais: number
   /** créditos/ch das Disciplinas **Fazendo** (visíveis, mas não integralizadas) */
   creditosFazendo: number
   cargaHorariaFazendo: number
@@ -32,6 +36,8 @@ export function calcularProgresso(curriculo: Curriculo, cursadas: string[], faze
   let cargaHorariaFazendo = 0
   let creditosTotais = 0
   let cargaHorariaTotal = 0
+  let obrigatoriasCursadas = 0
+  const obrigatoriasTotais = curriculo.obrigatorias.length
 
   for (const d of curriculo.obrigatorias) {
     creditosTotais += d.creditos
@@ -39,6 +45,7 @@ export function calcularProgresso(curriculo: Curriculo, cursadas: string[], faze
     if (cursadasSet.has(d.id)) {
       creditosCursados += d.creditos
       cargaHorariaCursada += d.cargaHoraria
+      obrigatoriasCursadas += 1
     } else if (fazendoSet.has(d.id)) {
       creditosFazendo += d.creditos
       cargaHorariaFazendo += d.cargaHoraria
@@ -51,6 +58,8 @@ export function calcularProgresso(curriculo: Curriculo, cursadas: string[], faze
   return {
     creditosCursados,
     cargaHorariaCursada,
+    obrigatoriasCursadas,
+    obrigatoriasTotais,
     creditosFazendo,
     cargaHorariaFazendo,
     creditosTotais,

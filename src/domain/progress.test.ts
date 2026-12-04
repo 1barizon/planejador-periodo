@@ -10,6 +10,8 @@ describe('calcularProgresso', () => {
     expect(calcularProgresso(mini, [])).toEqual({
       creditosCursados: 0,
       cargaHorariaCursada: 0,
+      obrigatoriasCursadas: 0,
+      obrigatoriasTotais: 3,
       creditosFazendo: 0,
       cargaHorariaFazendo: 0,
       creditosTotais: 9,
@@ -26,6 +28,8 @@ describe('calcularProgresso', () => {
     expect(p.cargaHorariaCursada).toBe(60)
     expect(p.fracaoObrigatorias).toBeCloseTo(4 / 9)
     expect(p.eletivasCumpridas).toBe(1)
+    expect(p.obrigatoriasCursadas).toBe(1)
+    expect(p.obrigatoriasTotais).toBe(3)
   })
 
   it('desmarcar reverte exatamente para o estado anterior', () => {
@@ -49,6 +53,7 @@ describe('calcularProgresso', () => {
     expect(p.cargaHorariaFazendo).toBe(60)
     expect(p.eletivasFazendo).toBe(1)
     expect(p.fracaoObrigatorias).toBe(0)
+    expect(p.obrigatoriasCursadas).toBe(0)
   })
 
   it('Fazendo e Feita não se misturam: cada uma na sua linha', () => {
