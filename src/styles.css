@@ -232,6 +232,56 @@ body {
   border-color: var(--iprj-azul);
 }
 
+.aviso {
+  border: 1px solid #f0c36d;
+  background: var(--ambar-fundo);
+  border-radius: 0.6rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.85rem;
+}
+
+.aviso h3 {
+  margin: 0 0 0.35rem;
+  font-size: 0.9rem;
+  color: var(--ambar-planejada);
+}
+
+.aviso ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.bloco-transicao {
+  margin-bottom: 1.5rem;
+}
+
+.pendencias {
+  border: 1px solid var(--borda);
+  border-radius: 0.6rem;
+  padding: 0.75rem 1rem;
+  background: var(--cinza-fundo);
+}
+
+.pendencias ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.85rem;
+  columns: 2;
+}
+
+.nota {
+  font-size: 0.78rem;
+  color: var(--texto-suave);
+  margin: 0.5rem 0 0;
+}
+
+@media (max-width: 40rem) {
+  .pendencias ul {
+    columns: 1;
+  }
+}
+
 
 .disciplina:last-child {
   border-bottom: none;
