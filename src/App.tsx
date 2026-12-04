@@ -6,6 +6,7 @@ import v1Data from './data/v1.json'
 import v2Data from './data/v2.json'
 import equivalenciasData from './data/equivalencias.json'
 import { useEstado, type EstadoApp } from './estado'
+import { AcoesExportar } from './exportar'
 
 const v1 = v1Data as unknown as Curriculo
 const v2 = v2Data as unknown as Curriculo
@@ -285,41 +286,32 @@ interface AbasProps {
 }
 
 export default function App() {
-  const { estado, alternarCursada, preencher, reatribuir, zerar } = useEstado()
+  const { estado, alternarCursada, preencher, reatribuir, zerar, setEstado } = useEstado()
   const [aba, setAba] = useState<Versao>('v1')
-
-  if (aba === 'transicao') {
-    return (
-      <>
-        <header className="cabecalho">
-          <h1>Planejador de Período</h1>
-          <p>Engenharia de Computação — IPRJ/UERJ · {v1.titulo} → {v2.titulo}</p>
-        </header>
-        <Abas aba={aba} aoTrocar={setAba} />
-        <TransicaoView sessaoV1={estado.v1} aoAlternarV1={(id) => alternarCursada('v1', id)} />
-      </>
-    )
-  }
-
-  const curriculo = aba === 'v1' ? v1 : v2
-  const sessao = estado[aba]
+  const titulo =
+    aba === 'transicao' ? `${v1.titulo} → ${v2.titulo}` : (aba === 'v1' ? v1.titulo : v2.titulo)
 
   return (
-    <>
+    <div id="area-exportavel">
       <header className="cabecalho">
         <h1>Planejador de Período</h1>
-        <p>Engenharia de Computação — IPRJ/UERJ · {curriculo.titulo}</p>
+        <p>Engenharia de Computação — IPRJ/UERJ · {titulo}</p>
       </header>
       <Abas aba={aba} aoTrocar={setAba} />
-      <Planejador
-        key={aba}
-        curriculo={curriculo}
-        sessao={sessao}
-        aoAlternar={(id) => alternarCursada(aba, id)}
-        aoPreencher={() => preencher(aba, curriculo)}
-        aoReatribuir={(id, p) => reatribuir(aba, id, p)}
-        aoZerar={zerar}
-      />
-    </>
+      {aba === 'transicao' ? (
+        <TransicaoView sessaoV1={estado.v1} aoAlternarV1={(id) => alternarCursada('v1', id)} />
+      ) : (
+        <Planejador
+          key={aba}
+          curriculo={aba === 'v1' ? v1 : v2}
+          sessao={estado[aba]}
+          aoAlternar={(id) => alternarCursada(aba, id)}
+          aoPreencher={() => preencher(aba, aba === 'v1' ? v1 : v2)}
+          aoReatribuir={(id, p) => reatribuir(aba, id, p)}
+          aoZerar={zerar}
+        />
+      )}
+      <AcoesExportar estado={estado} aoImportar={setEstado} />
+    </div>
   )
 }

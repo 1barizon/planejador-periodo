@@ -282,6 +282,27 @@ body {
   }
 }
 
+.acoes-exportar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  max-width: 72rem;
+  margin: 1.25rem auto 2rem;
+  padding: 0 1rem;
+}
+
+.acoes-exportar button {
+  border: 1px solid var(--iprj-azul);
+  border-radius: 0.4rem;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--fundo);
+  color: var(--iprj-azul-escuro);
+}
+
 
 .disciplina:last-child {
   border-bottom: none;

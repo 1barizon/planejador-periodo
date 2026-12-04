@@ -1,37 +1,22 @@
 import { useCallback, useEffect, useState } from 'react'
 import { limparPlano, preencherPlano, type Plano } from './domain/plan'
 import type { Curriculo } from './domain/curriculum'
+import { validarEstado, estadoVazio, type EstadoApp } from './domain/estado'
 
-export interface SessaoCurriculo {
-  /** ids das Disciplinas Cursadas */
-  cursadas: string[]
-  /** id da Disciplina → período planejado no Plano */
-  plano: Record<string, number>
-}
-
-export interface EstadoApp {
-  v1: SessaoCurriculo
-  v2: SessaoCurriculo
-}
+export type { EstadoApp, SessaoCurriculo } from './domain/estado'
 
 const CHAVE = 'planejador-periodo:estado:1'
-
-const vazio = (): SessaoCurriculo => ({ cursadas: [], plano: {} })
 
 function carregar(): EstadoApp {
   try {
     const bruto = localStorage.getItem(CHAVE)
     if (bruto) {
-      const dados = JSON.parse(bruto) as Partial<EstadoApp>
-      return {
-        v1: { ...vazio(), ...dados.v1 },
-        v2: { ...vazio(), ...dados.v2 },
-      }
+      return validarEstado(JSON.parse(bruto)) ?? estadoVazio()
     }
   } catch {
     // estado corrompido: recomeça limpo em vez de quebrar a página
   }
-  return { v1: vazio(), v2: vazio() }
+  return estadoVazio()
 }
 
 export function useEstado() {
@@ -72,7 +57,7 @@ export function useEstado() {
   }, [])
 
   const zerar = useCallback(() => {
-    setEstado({ v1: vazio(), v2: vazio() })
+    setEstado(estadoVazio())
   }, [])
 
   return { estado, alternarCursada, preencher, reatribuir, zerar, setEstado }
