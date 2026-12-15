@@ -3,6 +3,7 @@ import { Curriculo, Disciplina, MapaDeEquivalencias, todasDisciplinas } from './
 import { calcularProgresso, type Progresso } from './domain/progress'
 import { aplicarEquivalencias, aplicarEquivalenciasFazendo, progressoV2NaTransicao } from './domain/transicao'
 import { estadoDoPeriodo, type EstadoDePeriodo } from './domain/status'
+import { origensPorAlvo, periodoAtual, proximoPeriodo, type Paridade } from './domain/transicao-periodos'
 import v1Data from './data/v1.json'
 import v2Data from './data/v2.json'
 import equivalenciasData from './data/equivalencias.json'
@@ -307,14 +308,38 @@ function Planejador({
   )
 }
 
+function ItensDoQuadro({ ids, nomesV1 }: { ids: string[]; nomesV1: Map<string, string> }) {
+  const porId = new Map(todasDisciplinas(v2).map((d) => [d.id, d]))
+  const origens = origensPorAlvo(equivalencias)
+  return (
+    <ul className="itens-periodo">
+      {ids.map((id) => {
+        const d = porId.get(id)
+        if (!d) return null
+        const nomes = (origens[id] ?? []).map((o) => nomesV1.get(o)).filter((n): n is string => Boolean(n))
+        return (
+          <li key={id}>
+            {d.nome} <span className="meta">({d.periodo}º · {d.creditos} créd · {d.cargaHoraria}h)</span>
+            {nomes.length > 0 && <span className="origem"> · origem: {nomes.join(' ou ')}</span>}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 function TransicaoView({
   sessaoV1,
+  paridade,
+  aoDefinirParidade,
   aoCiclarV1,
   aoAlternarFeitaV1,
   aoAvancarPeriodoV1,
   aoZerar,
 }: {
   sessaoV1: Sessao
+  paridade?: Paridade
+  aoDefinirParidade: (paridade: Paridade) => void
   aoCiclarV1: (id: string) => void
   aoAlternarFeitaV1: (id: string) => void
   aoAvancarPeriodoV1: (disciplinas: Disciplina[]) => void
@@ -328,6 +353,9 @@ function TransicaoView({
   const progressoFazendoV2 = calcularProgresso(v2, [...integralizadas], [...fazendoNaV2])
 
   const idsV1 = new Map(todasDisciplinas(v1).map((d) => [d.id, d.nome]))
+  const atual = periodoAtual(v2, equivalencias, cursadasV1, fazendoV1)
+  const proximo = paridade ? proximoPeriodo(v2, equivalencias, cursadasV1, fazendoV1, paridade) : []
+  const paridadeDoProximo = paridade === 'par' ? 'ímpar' : 'par'
   const semCorrespondencia = [...cursadasV1, ...fazendoV1].filter(
     (id) => (equivalencias.origens[id] ?? []).length === 0 && idsV1.has(id),
   )
@@ -358,6 +386,35 @@ function TransicaoView({
           <button type="button" className="secundario" onClick={() => window.confirm('Zerar todas as Cursadas e o Plano?') && aoZerar()}>
             Zerar
           </button>
+        </div>
+      </section>
+
+      <section className="periodos-transicao" aria-label="Período atual e próximo período">
+        <div className="bloco-periodo">
+          <h2 className="secao-titulo">Período atual</h2>
+          {atual.length > 0 ? (
+            <ItensDoQuadro ids={atual} nomesV1={idsV1} />
+          ) : (
+            <p className="nota">Nenhuma disciplina em andamento. Marque Fazendo na V1.</p>
+          )}
+        </div>
+
+        <div className="bloco-periodo">
+          <h2 className="secao-titulo">Próximo período{paridade && ` (${paridadeDoProximo})`}</h2>
+          <label className="seletor-paridade">
+            O período atual é
+            <select
+              value={paridade ?? ''}
+              onChange={(e) => e.target.value && aoDefinirParidade(e.target.value as Paridade)}
+            >
+              <option value="">escolha</option>
+              <option value="par">par</option>
+              <option value="impar">ímpar</option>
+            </select>
+          </label>
+          {!paridade && <p className="nota">Informe se o período atual é par ou ímpar para ver o próximo período.</p>}
+          {paridade && proximo.length === 0 && <p className="nota">Nenhuma disciplina pendente para o próximo período.</p>}
+          {paridade && proximo.length > 0 && <ItensDoQuadro ids={proximo} nomesV1={idsV1} />}
         </div>
       </section>
 
@@ -437,7 +494,7 @@ function Abas({ aba, aoTrocar }: AbasProps) {
 }
 
 export default function App() {
-  const { estado, alternarCursada, ciclarStatus, avancarPeriodo, preencher, reatribuir, zerar, setEstado } = useEstado()
+  const { estado, alternarCursada, ciclarStatus, avancarPeriodo, preencher, reatribuir, definirParidade, zerar, setEstado } = useEstado()
   const [aba, setAba] = useState<Versao>('v1')
   const titulo =
     aba === 'transicao' ? `${v1.titulo} → ${v2.titulo}` : (aba === 'v1' ? v1.titulo : v2.titulo)
@@ -452,6 +509,8 @@ export default function App() {
       {aba === 'transicao' ? (
         <TransicaoView
           sessaoV1={estado.v1}
+          paridade={estado.paridade}
+          aoDefinirParidade={definirParidade}
           aoCiclarV1={(id) => ciclarStatus('v1', id)}
           aoAlternarFeitaV1={(id) => alternarCursada('v1', id)}
           aoAvancarPeriodoV1={(ds) => avancarPeriodo('v1', ds)}
