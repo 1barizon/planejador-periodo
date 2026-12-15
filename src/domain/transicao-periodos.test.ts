@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { periodoAtual, proximoPeriodo, origensPorAlvo } from './transicao-periodos'
+import { periodoAtual, proximoPeriodo, origensPorAlvo, vizinhosDe } from './transicao-periodos'
 import type { Curriculo, MapaDeEquivalencias } from './curriculum'
 
 const v2: Curriculo = {
@@ -34,6 +34,22 @@ describe('origensPorAlvo', () => {
     expect(reverso.z).toEqual(['c', 'd'])
     expect(reverso.x).toEqual(['a'])
     expect(reverso.inexistente).toBeUndefined()
+  })
+})
+
+describe('vizinhosDe', () => {
+  const idsV1 = new Set(['a', 'b', 'c', 'd', 'e', 'f', 'g'])
+
+  it('a partir de uma V1, devolve ela mesma e os alvos V2', () => {
+    expect(vizinhosDe('c', eq, idsV1)).toEqual(['c', 'z'])
+  })
+
+  it('a partir de uma V2, devolve ela mesma e as origens V1', () => {
+    expect(vizinhosDe('z', eq, idsV1)).toEqual(['z', 'c', 'd'])
+  })
+
+  it('V1 sem Equivalência devolve só ela mesma', () => {
+    expect(vizinhosDe('f', eq, idsV1)).toEqual(['f'])
   })
 })
 

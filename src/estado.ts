@@ -81,8 +81,12 @@ export function useEstado() {
     })
   }, [])
 
-  const definirParidade = useCallback((paridade: Paridade) => {
-    setEstado((atual) => ({ ...atual, paridade }))
+  const definirParidade = useCallback((paridade: Paridade | undefined) => {
+    setEstado((atual) => {
+      if (paridade !== undefined) return { ...atual, paridade }
+      const { paridade: _semEscolha, ...resto } = atual
+      return resto
+    })
   }, [])
 
   const zerar = useCallback(() => {

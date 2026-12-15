@@ -435,10 +435,12 @@ body {
   transition: box-shadow 0.15s, background-color 0.15s;
 }
 
-.disciplina.realcado,
-.eletiva-chip.realcado {
-  background-color: #e6f0fb;
-  box-shadow: 0 0 0 2px #0054a8, 0 0 12px 4px rgba(0, 84, 168, 0.45);
+@media (hover: hover) {
+  .disciplina.realcado,
+  .eletiva-chip.realcado {
+    background-color: #e6f0fb;
+    box-shadow: 0 0 0 2px #0054a8, 0 0 12px 4px rgba(0, 84, 168, 0.45);
+  }
 }
 
 .origem {

@@ -16,6 +16,15 @@ export function origensPorAlvo(equivalencias: MapaDeEquivalencias): Record<strin
   return reverso
 }
 
+/**
+ * ids a realçar ao passar o mouse sobre `id`: ele mesmo e os correspondentes no
+ * outro currículo (alvos V2 se `id` é V1; origens V1 se `id` é V2).
+ */
+export function vizinhosDe(id: string, equivalencias: MapaDeEquivalencias, idsV1: ReadonlySet<string>): string[] {
+  const vizinhos = idsV1.has(id) ? equivalencias.origens[id] : origensPorAlvo(equivalencias)[id]
+  return [id, ...(vizinhos ?? [])]
+}
+
 /** ids V2 do Período atual: projeção das Fazendo da V1, sem o que já foi integralizado. */
 export function periodoAtual(
   curriculoV2: Curriculo,
