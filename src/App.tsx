@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { createContext, useContext, useState } from 'react'
 import { Curriculo, Disciplina, MapaDeEquivalencias, todasDisciplinas } from './domain/curriculum'
 import { calcularProgresso, type Progresso } from './domain/progress'
 import { aplicarEquivalencias, aplicarEquivalenciasFazendo, progressoV2NaTransicao } from './domain/transicao'
@@ -13,6 +13,14 @@ import { AcoesExportar } from './exportar'
 const v1 = v1Data as unknown as Curriculo
 const v2 = v2Data as unknown as Curriculo
 const equivalencias = equivalenciasData as unknown as MapaDeEquivalencias
+const origensV2 = origensPorAlvo(equivalencias)
+
+interface Realce {
+  destacados: Set<string>
+  passar: (id: string | null) => void
+}
+
+const RealceContext = createContext<Realce>({ destacados: new Set(), passar: () => {} })
 
 const CURRICULOS: Record<'v1' | 'v2', Curriculo> = { v1, v2 }
 
@@ -35,13 +43,19 @@ interface PropsDisciplina {
 }
 
 function CartaoDisciplina({ disciplina, status, periodoPlanejado, periodosDoSeletor, aoCiclar, aoAlternarFeita, aoReatribuir }: PropsDisciplina) {
+  const { destacados, passar } = useContext(RealceContext)
   const classes = ['disciplina']
   if (status === 'feita') classes.push('cursada')
   if (status === 'fazendo') classes.push('fazendo')
   if (periodoPlanejado !== undefined && status === 'nenhuma') classes.push('planejada')
   if (disciplina.exclusiva) classes.push('exclusiva')
+  if (destacados.has(disciplina.id)) classes.push('realcado')
   return (
-    <div className={classes.join(' ')}>
+    <div
+      className={classes.join(' ')}
+      onMouseEnter={() => passar(disciplina.id)}
+      onMouseLeave={() => passar(null)}
+    >
       <div className="linha-disciplina">
         <span
           className={`bolinha ${status}`}
@@ -216,6 +230,7 @@ function GradeCurricular({
 function ChipsEletivas({ curriculo, sessao, aoCiclar, aoAlternarFeita, ocultarIds }: { curriculo: Curriculo; sessao: Sessao; aoCiclar: (id: string) => void; aoAlternarFeita: (id: string) => void; ocultarIds?: Set<string> }) {
   const fazendo = new Set(sessao.fazendo ?? [])
   const cursadas = new Set(sessao.cursadas)
+  const { destacados, passar } = useContext(RealceContext)
   const eletivasCursadas = curriculo.eletivas.filter((d) => cursadas.has(d.id)).length
   return (
     <div className="caixa-eletivas">
@@ -227,7 +242,9 @@ function ChipsEletivas({ curriculo, sessao, aoCiclar, aoAlternarFeita, ocultarId
           ocultarIds?.has(d.id) ? null : (
             <span
               key={d.id}
-              className={`eletiva-chip${fazendo.has(d.id) ? ' fazendo' : cursadas.has(d.id) ? ' cursada' : ''}`}
+              className={`eletiva-chip${fazendo.has(d.id) ? ' fazendo' : cursadas.has(d.id) ? ' cursada' : ''}${destacados.has(d.id) ? ' realcado' : ''}`}
+              onMouseEnter={() => passar(d.id)}
+              onMouseLeave={() => passar(null)}
               onClick={() => aoAlternarFeita(d.id)}
               role="checkbox"
               aria-checked={cursadas.has(d.id)}
@@ -310,13 +327,12 @@ function Planejador({
 
 function ItensDoQuadro({ ids, nomesV1 }: { ids: string[]; nomesV1: Map<string, string> }) {
   const porId = new Map(todasDisciplinas(v2).map((d) => [d.id, d]))
-  const origens = origensPorAlvo(equivalencias)
   return (
     <ul className="itens-periodo">
       {ids.map((id) => {
         const d = porId.get(id)
         if (!d) return null
-        const nomes = (origens[id] ?? []).map((o) => nomesV1.get(o)).filter((n): n is string => Boolean(n))
+        const nomes = (origensV2[id] ?? []).map((o) => nomesV1.get(o)).filter((n): n is string => Boolean(n))
         return (
           <li key={id}>
             {d.nome} <span className="meta">({d.periodo}º · {d.creditos} créd · {d.cargaHoraria}h)</span>
@@ -356,6 +372,17 @@ function TransicaoView({
   const atual = periodoAtual(v2, equivalencias, cursadasV1, fazendoV1)
   const proximo = paridade ? proximoPeriodo(v2, equivalencias, cursadasV1, fazendoV1, paridade) : []
   const paridadeDoProximo = paridade === 'par' ? 'ímpar' : 'par'
+
+  const [hover, setHover] = useState<string | null>(null)
+  const destacados = new Set<string>()
+  if (hover) {
+    destacados.add(hover)
+    for (const id of (idsV1.has(hover) ? equivalencias.origens[hover] : origensV2[hover]) ?? []) destacados.add(id)
+  }
+  const passar = (id: string | null) => {
+    if (id !== null && !window.matchMedia('(hover: hover)').matches) return
+    setHover(id)
+  }
   const semCorrespondencia = [...cursadasV1, ...fazendoV1].filter(
     (id) => (equivalencias.origens[id] ?? []).length === 0 && idsV1.has(id),
   )
@@ -370,6 +397,7 @@ function TransicaoView({
   }
 
   return (
+    <RealceContext.Provider value={{ destacados, passar }}>
     <main className="conteudo">
       <section className="progresso" aria-label="Progresso na V2">
         <ExibicaoProgresso
@@ -469,6 +497,7 @@ function TransicaoView({
         </ul>
       </section>
     </main>
+    </RealceContext.Provider>
   )
 }
 
