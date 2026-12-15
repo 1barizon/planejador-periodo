@@ -3,6 +3,7 @@ import { limparPlano, preencherPlano, type Plano } from './domain/plan'
 import { avancarStatusDePeriodo } from './domain/status'
 import type { Curriculo, Disciplina } from './domain/curriculum'
 import { validarEstado, estadoVazio, type EstadoApp } from './domain/estado-salvo'
+import type { Paridade } from './domain/transicao-periodos'
 
 export type { EstadoApp, SessaoCurriculo } from './domain/estado-salvo'
 
@@ -80,9 +81,13 @@ export function useEstado() {
     })
   }, [])
 
+  const definirParidade = useCallback((paridade: Paridade) => {
+    setEstado((atual) => ({ ...atual, paridade }))
+  }, [])
+
   const zerar = useCallback(() => {
     setEstado(estadoVazio())
   }, [])
 
-  return { estado, alternarCursada, ciclarStatus, avancarPeriodo, preencher, reatribuir, zerar, setEstado }
+  return { estado, alternarCursada, ciclarStatus, avancarPeriodo, preencher, reatribuir, definirParidade, zerar, setEstado }
 }

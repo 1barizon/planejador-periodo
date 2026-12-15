@@ -46,4 +46,18 @@ describe('validarEstado', () => {
     expect(validarEstado({ v1: { cursadas: ['a'], plano: {} } })?.v1.fazendo).toEqual([])
     expect(validarEstado({ v1: { cursadas: [], fazendo: 'a', plano: {} } })).toBeNull()
   })
+
+  it('preserva a paridade do Período atual no import e export', () => {
+    const estado: EstadoApp = { ...estadoVazio(), paridade: 'impar' }
+    expect(validarEstado(JSON.parse(JSON.stringify(estado)))).toEqual(estado)
+  })
+
+  it('aceita estado sem paridade, que segue ausente até o aluno escolher', () => {
+    expect(validarEstado(estadoVazio())?.paridade).toBeUndefined()
+  })
+
+  it('rejeita paridade fora de par e ímpar', () => {
+    expect(validarEstado({ ...estadoVazio(), paridade: 'x' })).toBeNull()
+    expect(validarEstado({ ...estadoVazio(), paridade: null })).toBeNull()
+  })
 })
