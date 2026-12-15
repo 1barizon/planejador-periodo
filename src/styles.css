@@ -409,6 +409,58 @@ body {
   background: rgba(255, 255, 255, 0.3);
 }
 
+.periodos-transicao {
+  display: grid;
+  gap: 1rem;
+}
+
+.bloco-periodo {
+  border: 1px solid #d6dde8;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: #fff;
+}
+
+.bloco-periodo .secao-titulo {
+  margin-top: 0;
+}
+
+.itens-periodo {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.disciplina,
+.eletiva-chip {
+  transition: box-shadow 0.15s, background-color 0.15s;
+}
+
+@media (hover: hover) {
+  .disciplina.realcado,
+  .eletiva-chip.realcado {
+    background-color: #e6f0fb;
+    box-shadow: 0 0 0 2px #0054a8, 0 0 12px 4px rgba(0, 84, 168, 0.45);
+  }
+}
+
+.origem {
+  color: #555;
+  font-size: 0.85rem;
+}
+
+.seletor-paridade {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+@media (min-width: 62rem) {
+  .periodos-transicao {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .colunas-comparacao {
   display: grid;
   grid-template-columns: 1fr;

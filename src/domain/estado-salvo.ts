@@ -1,3 +1,5 @@
+import type { Paridade } from './transicao-periodos'
+
 export interface SessaoCurriculo {
   /** ids das Disciplinas Feitas (integralizadas) */
   cursadas: string[]
@@ -10,11 +12,17 @@ export interface SessaoCurriculo {
 export interface EstadoApp {
   v1: SessaoCurriculo
   v2: SessaoCurriculo
+  /** paridade do Período atual na Transição; ausente até o aluno escolher */
+  paridade?: Paridade
 }
 
 const sessaoVazia = (): SessaoCurriculo => ({ cursadas: [], fazendo: [], plano: {} })
 
 export const estadoVazio = (): EstadoApp => ({ v1: sessaoVazia(), v2: sessaoVazia() })
+
+function ehParidade(valor: unknown): valor is Paridade {
+  return valor === 'par' || valor === 'impar'
+}
 
 function ehSessao(valor: unknown): valor is SessaoCurriculo {
   if (typeof valor !== 'object' || valor === null) return false
@@ -40,8 +48,11 @@ export function validarEstado(bruto: unknown): EstadoApp | null {
   const dados = bruto as Record<string, unknown>
   if ('v1' in dados && !ehSessao(dados.v1)) return null
   if ('v2' in dados && !ehSessao(dados.v2)) return null
-  return {
+  if ('paridade' in dados && dados.paridade !== undefined && !ehParidade(dados.paridade)) return null
+  const estado: EstadoApp = {
     v1: ehSessao(dados.v1) ? { ...dados.v1, fazendo: dados.v1.fazendo ?? [] } : sessaoVazia(),
     v2: ehSessao(dados.v2) ? { ...dados.v2, fazendo: dados.v2.fazendo ?? [] } : sessaoVazia(),
   }
+  if (ehParidade(dados.paridade)) estado.paridade = dados.paridade
+  return estado
 }

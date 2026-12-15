@@ -65,3 +65,15 @@ _Avoid_: grade futura, cronograma
 **Progresso**:
 Total de créditos e carga horária **Cursada**, calculado separadamente para **V1** e **V2**.
 _Avoid_: percentual do curso, andamento
+
+**Período atual**:
+Disciplinas **V2** que o aluno cursa agora na **Transição**, projetadas a partir das **Fazendo** da **V1**; **Fazendo** não integraliza, então o Período atual não entra no **Progresso** da **V2**.
+_Avoid_: período corrente, em andamento
+
+**Paridade**:
+Escolha do aluno sobre o **Período atual** ser **par** ou **ímpar**. Define o **Próximo período** e só existe na **Transição**.
+_Avoid_: alternância, semestre par/ímpar (ambíguo com o número do período)
+
+**Próximo período**:
+Recorte da **Transição** com as obrigatórias **V2** de paridade oposta à do **Período atual** que ainda têm alguma origem **V1** pendente. Não é um **Plano**: não aloca nada.
+_Avoid_: próximo semestre, grade futura
